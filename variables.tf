@@ -1,3 +1,14 @@
+variable "aws_region" {
+  description = <<-EOT
+    AWS region used to configure the provider (i.e. where the Lambda
+    function, its IAM role, and its own log group are created). This is
+    unrelated to which regions the function scans -- that's controlled by
+    var.regions.
+  EOT
+  type        = string
+  default     = "us-east-1"
+}
+
 variable "function_name" {
   description = "Name for the Lambda function and its associated IAM role/log group."
   type        = string

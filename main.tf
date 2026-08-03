@@ -42,12 +42,28 @@ resource "aws_lambda_function" "this" {
 # When enabled, invokes the function on the given schedule with retention_days
 # and regions taken from the module's variables, and dry_run from
 # var.dry_run_default.
+#
+# The cron expression is built from schedule_frequency/schedule_hour/
+# schedule_minute/schedule_day_of_week, all in UTC. cron() is used rather
+# than rate() so the run always happens at a specific, predictable time of
+# day instead of drifting relative to whenever `terraform apply` happened
+# to run.
 # ---------------------------------------------------------------------------
+locals {
+  computed_schedule_expression = var.schedule_frequency == "weekly" ? (
+    "cron(${var.schedule_minute} ${var.schedule_hour} ? * ${var.schedule_day_of_week} *)"
+    ) : (
+    "cron(${var.schedule_minute} ${var.schedule_hour} * * ? *)"
+  )
+
+  schedule_expression = coalesce(var.schedule_expression_override, local.computed_schedule_expression)
+}
+
 resource "aws_cloudwatch_event_rule" "schedule" {
   count               = var.enable_schedule ? 1 : 0
   name                = "${var.function_name}-schedule"
-  description         = "Triggers ${var.function_name} on a schedule"
-  schedule_expression = var.schedule_expression
+  description         = "Triggers ${var.function_name} on a schedule (${var.schedule_frequency}, ${var.schedule_hour}:${format("%02d", var.schedule_minute)} UTC)"
+  schedule_expression = local.schedule_expression
   tags                = var.tags
 }
 

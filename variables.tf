@@ -68,15 +68,64 @@ variable "lambda_log_retention_days" {
 }
 
 variable "enable_schedule" {
-  description = "If true, creates an EventBridge rule to invoke the function on a schedule."
+  description = "If true, creates an EventBridge rule to invoke the function on a schedule. Disabled by default -- must be explicitly turned on."
   type        = bool
   default     = false
 }
 
-variable "schedule_expression" {
-  description = "EventBridge schedule expression used when enable_schedule is true."
+variable "schedule_frequency" {
+  description = "How often to run when enable_schedule is true: \"daily\" or \"weekly\". Ignored if schedule_expression_override is set."
   type        = string
-  default     = "rate(1 day)"
+  default     = "daily"
+
+  validation {
+    condition     = contains(["daily", "weekly"], var.schedule_frequency)
+    error_message = "schedule_frequency must be either \"daily\" or \"weekly\"."
+  }
+}
+
+variable "schedule_hour" {
+  description = "UTC hour (0-23) to run the scheduled invocation. Used to build the cron expression for both daily and weekly frequencies."
+  type        = number
+  default     = 3
+
+  validation {
+    condition     = var.schedule_hour >= 0 && var.schedule_hour <= 23
+    error_message = "schedule_hour must be between 0 and 23."
+  }
+}
+
+variable "schedule_minute" {
+  description = "UTC minute (0-59) to run the scheduled invocation."
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = var.schedule_minute >= 0 && var.schedule_minute <= 59
+    error_message = "schedule_minute must be between 0 and 59."
+  }
+}
+
+variable "schedule_day_of_week" {
+  description = "Day of week to run on, only used when schedule_frequency = \"weekly\". One of MON, TUE, WED, THU, FRI, SAT, SUN."
+  type        = string
+  default     = "MON"
+
+  validation {
+    condition     = contains(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], var.schedule_day_of_week)
+    error_message = "schedule_day_of_week must be one of MON, TUE, WED, THU, FRI, SAT, SUN."
+  }
+}
+
+variable "schedule_expression_override" {
+  description = <<-EOT
+    Optional escape hatch: a raw EventBridge schedule expression (rate(...) or
+    cron(...)) that, if set, is used verbatim instead of the value computed
+    from schedule_frequency/schedule_hour/schedule_minute/schedule_day_of_week.
+    Leave as null to use the friendlier frequency-based variables.
+  EOT
+  type        = string
+  default     = null
 }
 
 variable "tags" {

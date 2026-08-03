@@ -57,6 +57,25 @@ module "cw_log_retention" {
 ```
 
 ### Run on a schedule (optional)
+Scheduling is off by default (`enable_schedule = false`). Turn it on and pick
+a cadence:
+
+**Nightly, 3:00 AM UTC (the default time if you don't set hour/minute):**
+```hcl
+module "cw_log_retention" {
+  source = "./terraform-cw-log-retention"
+
+  function_name      = "cw-log-retention-enforcer"
+  retention_days     = 90
+  enable_schedule    = true
+  schedule_frequency = "daily"
+  schedule_hour      = 3
+  schedule_minute    = 0
+  dry_run_default    = false
+}
+```
+
+**Weekly, every Sunday at 2:00 AM UTC:**
 ```hcl
 module "cw_log_retention" {
   source = "./terraform-cw-log-retention"
@@ -64,9 +83,31 @@ module "cw_log_retention" {
   function_name        = "cw-log-retention-enforcer"
   retention_days       = 90
   enable_schedule      = true
-  schedule_expression  = "rate(1 day)"
+  schedule_frequency   = "weekly"
+  schedule_day_of_week = "SUN"
+  schedule_hour        = 2
+  schedule_minute      = 0
   dry_run_default      = false
 }
+```
+
+**Need something else entirely** (e.g. twice a week, every 6 hours)? Set
+`schedule_expression_override` with a raw EventBridge expression and it takes
+priority over `schedule_frequency`/`schedule_hour`/`schedule_minute`/
+`schedule_day_of_week`:
+```hcl
+  schedule_expression_override = "cron(0 */6 * * ? *)"
+```
+
+Note: all schedule times are **UTC**, and the module uses `cron(...)`
+expressions (not `rate(...)`) so runs happen at a fixed clock time each day/
+week rather than drifting relative to whenever you first ran `terraform
+apply`.
+
+The resulting schedule expression is available as the `schedule_expression`
+output, so you can confirm exactly what was configured:
+```bash
+terraform output schedule_expression
 ```
 
 ### Deploy

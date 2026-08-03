@@ -27,3 +27,8 @@ output "schedule_rule_arn" {
   description = "ARN of the EventBridge schedule rule, if enabled."
   value       = var.enable_schedule ? aws_cloudwatch_event_rule.schedule[0].arn : null
 }
+
+output "schedule_expression" {
+  description = "The EventBridge schedule expression that would be (or is) used, whether or not enable_schedule is currently true."
+  value       = local.schedule_expression
+}

@@ -118,7 +118,7 @@ terraform apply
 ```
 
 ### Invoke manually (e.g. for a one-off dry run)
-```bash
+bash
 aws lambda invoke \
   --function-name "$(terraform output -raw lambda_function_name)" \
   --payload '{"retention_days": 90, "dry_run": true}' \
@@ -126,7 +126,7 @@ aws lambda invoke \
   response.json
 
 cat response.json
-```
+
 
 If invoked with no payload at all (e.g. by the EventBridge schedule with
 default input, or a bare test event `{}`), the function falls back to the
